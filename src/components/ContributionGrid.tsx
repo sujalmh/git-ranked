@@ -1,12 +1,26 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
-const emptySubscribe = () => () => {};
+/**
+ * Deterministic, dependency-free noise so the same tiles light up on the server
+ * and in the browser (no hydration mismatch, no mounted-gate empty first frame).
+ */
+function getBaseOpacity(index: number) {
+  const seed = Math.sin(index * 12.9898) * 43758.5453;
+  const rand = seed - Math.floor(seed);
+
+  if (rand < 0.6) return 0.05; // mostly empty
+  if (rand < 0.8) return 0.15; // some light
+  if (rand < 0.95) return 0.3; // some medium
+  return 0.6; // rare heavy
+}
 
 export function ContributionGrid() {
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [mousePos, setMousePos] = useState({ x: -1000, y: -1000 });
+  // The glow layer is a pointer-tracking enhancement only; it is not in the
+  // server HTML (the static tiles above are), so first paint stays cheap.
+  const [isGlowMounted, setIsGlowMounted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const rows = 20;
   const cols = 40;
@@ -26,6 +40,7 @@ export function ContributionGrid() {
         e.clientY <= rect.bottom + 100
       ) {
         setMousePos({ x, y });
+        setIsGlowMounted(true);
       } else {
         setMousePos({ x: -1000, y: -1000 });
       }
@@ -44,25 +59,11 @@ export function ContributionGrid() {
     };
   }, []);
 
-  if (!mounted) {
-    return <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none" />;
-  }
-
-  // Generate deterministic but random-looking base opacities for the tiles
-  const getBaseOpacity = (index: number) => {
-    const seed = Math.sin(index * 12.9898) * 43758.5453;
-    const rand = seed - Math.floor(seed);
-    
-    if (rand < 0.6) return 0.05; // mostly empty
-    if (rand < 0.8) return 0.15; // some light
-    if (rand < 0.95) return 0.3; // some medium
-    return 0.6; // rare heavy
-  };
-
   return (
     <div 
       ref={containerRef}
       className="absolute inset-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none"
+      aria-hidden="true"
     >
       {/* Combined masks to fade out the middle and top/bottom edges, leaving the sides visible */}
       <div 
@@ -100,34 +101,36 @@ export function ContributionGrid() {
       </div>
 
       {/* Hover Glow Mask Wrapper (Un-transformed for accurate mouse coordinates) */}
-      <div 
-        className="absolute inset-0 pointer-events-none flex items-center justify-center transition-opacity duration-300"
-        style={{ 
-          WebkitMaskImage: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, black 0%, transparent 100%)`,
-          maskImage: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, black 0%, transparent 100%)`,
-        }}
-      >
-        {/* Hover Glow Grid (Same transform as base grid so tiles perfectly align) */}
-        <div 
-          className="grid gap-1.5 opacity-70 pointer-events-none"
-          style={{ 
-            width: '120vw',
-            height: '100vh',
-            transform: 'rotate(-5deg) scale(1.2)', 
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+      {isGlowMounted && (
+        <div
+          className="absolute inset-0 pointer-events-none flex items-center justify-center transition-opacity duration-300"
+          style={{
+            WebkitMaskImage: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, black 0%, transparent 100%)`,
+            maskImage: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, black 0%, transparent 100%)`,
           }}
         >
-          {Array.from({ length: totalTiles }).map((_, i) => (
-            <div
-              key={i}
-              className="w-full aspect-square rounded-[2px] bg-accent"
-              style={{
-                boxShadow: '0 0 10px rgba(204, 255, 0, 0.4)',
-              }}
-            />
-          ))}
+          {/* Hover Glow Grid (Same transform as base grid so tiles perfectly align) */}
+          <div
+            className="grid gap-1.5 opacity-70 pointer-events-none"
+            style={{
+              width: '120vw',
+              height: '100vh',
+              transform: 'rotate(-5deg) scale(1.2)',
+              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            }}
+          >
+            {Array.from({ length: totalTiles }).map((_, i) => (
+              <div
+                key={i}
+                className="w-full aspect-square rounded-[2px] bg-accent"
+                style={{
+                  boxShadow: '0 0 10px rgba(204, 255, 0, 0.4)',
+                }}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

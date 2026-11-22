@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ExternalLink, Compass } from 'lucide-react';
 import { GithubIcon } from '@/components/icons/GithubIcon';
+import { GitRankedLogo } from '@/components/icons/GitRankedLogo';
 
 type NavbarClientProps = {
   user: {
@@ -28,7 +29,7 @@ export function NavbarClient({ user, githubAppSlug, signOutAction, signInAction 
       <div className="flex items-center justify-between px-6 md:px-12 py-4 w-full">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-3 shrink-0" onClick={() => setMobileMenuOpen(false)}>
-            <Image src="/logo.png" alt="GitRanked Logo" width={32} height={32} className="rounded-none" />
+            <GitRankedLogo size={32} className="h-8 w-8 shrink-0" />
             <span className="text-xl sm:text-2xl font-black tracking-tighter uppercase text-white">GitRanked</span>
           </Link>
 

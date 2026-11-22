@@ -109,7 +109,7 @@ export default function RootLayout({
                 "@type": "Organization",
                 name: "GitRanked",
                 url: siteUrl,
-                logo: `${siteUrl}/logo.png`,
+                logo: `${siteUrl}/logo.svg`,
                 description:
                   "AI-powered GitHub repository analytics and contributor impact scoring for engineering teams.",
                 sameAs: ["https://github.com/sujalmh/git-ranked"],

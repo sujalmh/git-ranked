@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { GithubIcon } from '@/components/icons/GithubIcon';
+import { GitRankedLogo } from '@/components/icons/GitRankedLogo';
 
 export function Footer() {
   return (
@@ -8,7 +8,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-10">
         <div className="space-y-4 sm:col-span-2 md:col-span-1">
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="GitRanked Logo" width={28} height={28} className="w-7 h-7" />
+            <GitRankedLogo size={28} className="h-7 w-7 shrink-0" />
             <span className="text-xl font-black tracking-tighter uppercase text-white">GitRanked</span>
           </div>
           <p className="text-zinc-400 text-sm leading-relaxed">

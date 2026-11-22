@@ -2,12 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { ContributionGrid } from '@/components/ContributionGrid';
 import type { SEOPageData } from '@/lib/seo-content';
 import { ChevronRight, ArrowRight, Menu, X } from 'lucide-react';
 import { Footer } from '@/components/Footer';
+import { GitRankedLogo } from '@/components/icons/GitRankedLogo';
 
 export function SEOLandingPage({ data }: { data: SEOPageData }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -19,7 +18,7 @@ export function SEOLandingPage({ data }: { data: SEOPageData }) {
       <header className="sticky top-0 z-50 bg-black/90 backdrop-blur-md border-b-2 border-white/10 w-full">
         <div className="flex items-center justify-between px-6 md:px-12 py-4 w-full">
           <Link href="/" className="flex items-center gap-3">
-            <Image src="/logo.png" alt="GitRanked Logo" width={32} height={32} className="w-8 h-8 rounded-none" />
+            <GitRankedLogo size={32} className="h-8 w-8" />
             <span className="text-xl sm:text-2xl font-black tracking-tighter uppercase">GitRanked</span>
           </Link>
 
@@ -72,49 +71,29 @@ export function SEOLandingPage({ data }: { data: SEOPageData }) {
         <div className="flex flex-col items-center justify-center w-full pt-24 pb-24 text-center relative z-10 min-h-[60vh]">
           <ContributionGrid />
           
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="relative z-10"
-          >
+          <div className="gr-rise relative z-10">
             <div className="inline-block px-4 py-1 mb-8 border-2 border-accent text-accent text-xs font-black uppercase tracking-widest">
               GIT RANKED FOR TEAMS
             </div>
-          </motion.div>
+          </div>
 
-          <motion.h1 
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20, delay: 0.1 }}
-            className="text-5xl md:text-7xl font-black tracking-tighter uppercase leading-[0.9] mb-8 max-w-5xl mx-auto relative z-10 px-4"
-          >
+          <h1 className="gr-rise gr-rise-1 text-5xl md:text-7xl font-black tracking-tighter uppercase leading-[0.9] mb-8 max-w-5xl mx-auto relative z-10 px-4">
             {data.heroTitle} <br />
             <span className="text-accent">{data.heroHighlight}</span>.
-          </motion.h1>
+          </h1>
 
-          <motion.p 
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20, delay: 0.2 }}
-            className="text-lg md:text-xl text-zinc-400 max-w-3xl mx-auto mb-10 font-medium relative z-10 px-6"
-          >
+          <p className="gr-rise gr-rise-1 text-lg md:text-xl text-zinc-400 max-w-3xl mx-auto mb-10 font-medium relative z-10 px-6">
             {data.heroSubtitle}
-          </motion.p>
+          </p>
 
-          <motion.div 
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20, delay: 0.3 }}
-            className="flex flex-col sm:flex-row gap-4 relative z-10 px-6"
-          >
+          <div className="gr-rise gr-rise-2 flex flex-col sm:flex-row gap-4 relative z-10 px-6">
             <a
               href={`https://github.com/apps/${process.env.NEXT_PUBLIC_GITHUB_APP_SLUG || 'git-ranked-dev'}/installations/new`}
               className="px-8 py-4 bg-accent text-black border-2 border-accent font-black uppercase tracking-wider hover:bg-white hover:border-white transition-colors flex items-center justify-center gap-2"
             >
               Analyze Your Repo <ArrowRight className="w-5 h-5" />
             </a>
-          </motion.div>
+          </div>
         </div>
 
         {/* Content Sections */}

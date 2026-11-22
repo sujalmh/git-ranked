@@ -53,3 +53,71 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 900;
   letter-spacing: -0.02em;
 }
+
+/* ---------------------------------------------------------------------------
+ * First-paint motion
+ *
+ * Both animations are deliberately transform/opacity-only and never start from
+ * opacity: 0, so server-rendered content is legible before hydration.
+ * ------------------------------------------------------------------------- */
+
+@keyframes gr-loading-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.965);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gr-loading-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes gr-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.gr-loading-mark {
+  animation: gr-loading-pulse 2.4s ease-in-out infinite;
+}
+
+.gr-loading-bar {
+  animation: gr-loading-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Content stays fully visible; it only settles into place. */
+.gr-rise {
+  animation: gr-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.gr-rise-1 {
+  animation-delay: 0.06s;
+}
+
+.gr-rise-2 {
+  animation-delay: 0.12s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-loading-mark,
+  .gr-loading-bar,
+  .gr-rise,
+  .gr-rise-1,
+  .gr-rise-2 {
+    animation: none;
+  }
+}

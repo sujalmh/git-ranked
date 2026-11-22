@@ -1,13 +1,14 @@
-'use client';
-
-import React from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { ContributionGrid } from '@/components/ContributionGrid';
 import { AppSnapshots } from '@/components/AppSnapshots';
 import { ArrowRight } from 'lucide-react';
 import { GithubIcon } from '@/components/icons/GithubIcon';
 
+/**
+ * Hero content is server-rendered fully visible (no `opacity: 0` initial state),
+ * so there is no invisible-first-paint then pop-in on hydration. `.gr-rise` only
+ * nudges the elements a few pixels into place and never hides them.
+ */
 export function AnimatedHeroContent({ isSignedIn }: { isSignedIn?: boolean }) {
   return (
     <div className="relative w-full">
@@ -15,31 +16,16 @@ export function AnimatedHeroContent({ isSignedIn }: { isSignedIn?: boolean }) {
       <div className="flex flex-col lg:flex-row items-center justify-between gap-12 w-full px-6 md:px-12 lg:px-16 pt-12 pb-20 relative z-10 min-h-[75vh]">
         {/* Left Column: Hero Headline & CTAs */}
         <div className="flex-1 text-left w-full">
-          <motion.h1 
-            initial={{ y: 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.95] mb-6 relative z-10"
-          >
+          <h1 className="gr-rise text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.95] mb-6 relative z-10">
             RANK YOUR <br />
             <span className="text-accent">CONTRIBUTORS</span>.
-          </motion.h1>
+          </h1>
 
-          <motion.p 
-            initial={{ y: 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.12 }}
-            className="text-base sm:text-lg lg:text-xl text-zinc-400 max-w-2xl mb-8 font-medium relative z-10 leading-relaxed"
-          >
+          <p className="gr-rise gr-rise-1 text-base sm:text-lg lg:text-xl text-zinc-400 max-w-2xl mb-8 font-medium relative z-10 leading-relaxed">
             Evaluating true developer impact through AI fact extraction, multi-dimension scoring (Impact, Quality, Collaboration, Consistency), and team health metrics.
-          </motion.p>
+          </p>
 
-          <motion.div 
-            initial={{ y: 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.2 }}
-            className="flex flex-col sm:flex-row gap-4 relative z-10 pointer-events-auto"
-          >
+          <div className="gr-rise gr-rise-2 flex flex-col sm:flex-row gap-4 relative z-10 pointer-events-auto">
             {isSignedIn ? (
               <Link
                 href="/dashboard"
@@ -56,18 +42,13 @@ export function AnimatedHeroContent({ isSignedIn }: { isSignedIn?: boolean }) {
                 CONNECT TO GITHUB
               </a>
             )}
-          </motion.div>
+          </div>
         </div>
 
         {/* Right Column: Workflow Interactive Snapshots */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut', delay: 0.15 }}
-          className="w-full lg:flex-1"
-        >
+        <div className="gr-rise gr-rise-2 w-full lg:flex-1">
           <AppSnapshots />
-        </motion.div>
+        </div>
       </div>
     </div>
   );

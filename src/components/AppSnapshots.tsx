@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Crown,
   Activity,
@@ -31,12 +30,17 @@ export function AppSnapshots() {
   const [activeStep, setActiveStep] = useState(1);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
-  // 2-second continuous slideshow interval (cycles 1 -> 2 -> 3 -> 4 -> 1, paused on hover)
+  // Calm slideshow: 6s per step (1 -> 2 -> 3 -> 4 -> 1), paused on hover, and
+  // disabled entirely for people who ask for reduced motion. Step 1 is the
+  // initial state, so the server-rendered panel is never empty.
   useEffect(() => {
     if (!isAutoPlaying) return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const interval = setInterval(() => {
       setActiveStep((prev) => (prev % 4) + 1);
-    }, 2000);
+    }, 6000);
     return () => clearInterval(interval);
   }, [isAutoPlaying]);
 
@@ -154,17 +158,9 @@ export function AppSnapshots() {
 
         {/* Dynamic Viewport with FIXED HEIGHT (460px) to completely eliminate height shift */}
         <div className="p-4 md:p-6 h-[460px] overflow-y-auto bg-black text-left">
-          <AnimatePresence mode="wait">
-            {/* STEP 1: Leaderboard Podium & Contributor Rankings */}
-            {activeStep === 1 && (
-              <motion.div
-                key="step1"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="w-full space-y-4"
-              >
+          {/* STEP 1: Leaderboard Podium & Contributor Rankings */}
+          {activeStep === 1 && (
+            <div className="w-full space-y-4">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <div className="flex items-center gap-2">
@@ -263,19 +259,12 @@ export function AppSnapshots() {
                     <span className="font-mono font-bold text-accent">13 / 100</span>
                   </div>
                 </div>
-              </motion.div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 2: Team Health Radar & Activity Feed */}
-            {activeStep === 2 && (
-              <motion.div
-                key="step2"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"
-              >
+          {/* STEP 2: Team Health Radar & Activity Feed */}
+          {activeStep === 2 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {/* Left Column: Team Health Breakdown Card */}
                 <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-950 space-y-3">
                   <div className="flex items-center justify-between">
@@ -291,7 +280,7 @@ export function AppSnapshots() {
                   {/* Radar graphic + Bars */}
                   <div className="grid grid-cols-2 gap-3 items-center">
                     <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
-                      <svg viewBox="0 0 100 100" className="w-full h-full">
+                      <svg width={100} height={100} viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
                         <polygon points="50,10 90,38 75,90 25,90 10,38" fill="none" stroke="#333" strokeWidth="1.5" />
                         <polygon points="50,25 75,45 65,80 35,80 25,45" fill="none" stroke="#444" strokeWidth="1" />
                         <polygon points="50,15 85,38 70,85 28,82 15,40" fill="rgba(204, 255, 0, 0.25)" stroke="#ccff00" strokeWidth="2" />
@@ -355,19 +344,12 @@ export function AppSnapshots() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 3: Contributor Profiles */}
-            {activeStep === 3 && (
-              <motion.div
-                key="step3"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-3"
-              >
+          {/* STEP 3: Contributor Profiles */}
+          {activeStep === 3 && (
+            <div className="space-y-3">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <div className="flex items-center gap-2">
                     <UsersRound className="w-4 h-4 text-accent" />
@@ -442,19 +424,12 @@ export function AppSnapshots() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 4: Work Areas Treemap & AI Risk Insights */}
-            {activeStep === 4 && (
-              <motion.div
-                key="step4"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
+          {/* STEP 4: Work Areas Treemap & AI Risk Insights */}
+          {activeStep === 4 && (
+            <div className="space-y-4">
                 {/* Work Areas Treemap Visualizer */}
                 <div className="p-3.5 sm:p-4 rounded-xl border border-zinc-800 bg-zinc-950 space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -572,9 +547,8 @@ export function AppSnapshots() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
         </div>
       </div>
 
@@ -586,6 +560,7 @@ export function AppSnapshots() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => {
                 setActiveStep(tab.id);
                 setIsAutoPlaying(false);
@@ -599,10 +574,7 @@ export function AppSnapshots() {
               <div className="flex items-center justify-center gap-2 text-xs">
                 <span>{tab.title}</span>
                 {isActive && (
-                  <span className="flex h-2 w-2 relative shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
-                  </span>
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                 )}
               </div>
             </button>
