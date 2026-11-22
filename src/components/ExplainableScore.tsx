@@ -21,7 +21,7 @@ export function ExplainableScore({ total, breakdown }: { total: number, breakdow
         onClick={() => setExpanded(!expanded)}
       >
         <div className="relative h-20 w-20 shrink-0 flex items-center justify-center">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+          <svg width={36} height={36} className="w-full h-full -rotate-90" viewBox="0 0 36 36">
             <path
               className="text-white/15"
               strokeWidth="3.5"

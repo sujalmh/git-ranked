@@ -8,6 +8,15 @@ export async function GET(
   const { owner, name } = await params;
   const url = new URL(req.url);
   const contributorParam = url.searchParams.get('contributor');
+  // Validate before binding: NaN/negative ids otherwise reach the integer
+  // comparison and fail the query with a 500.
+  const requestedContributorId = contributorParam !== null ? Number(contributorParam) : null;
+  if (
+    requestedContributorId !== null &&
+    (!Number.isInteger(requestedContributorId) || requestedContributorId <= 0)
+  ) {
+    return NextResponse.json({ error: 'Invalid contributor' }, { status: 400 });
+  }
 
   try {
     // Public analytics endpoint: only serve public (non-installation) repos or
@@ -25,8 +34,7 @@ export async function GET(
     const repoId = repoQuery[0].id;
 
     let workUnits;
-    if (contributorParam) {
-      const contributorId = parseInt(contributorParam, 10);
+    if (requestedContributorId !== null) {
       workUnits = await sql`
         SELECT wu.id, wu.work_type, wu.role, wu.capability_key, wu.source_commit_shas,
                wu.previous_unit_id, wu.unit_status, wu.summary, wu.facts, wu.derived, wu.extraction_confidence,
@@ -34,7 +42,7 @@ export async function GET(
                wu.shipped_at, wu.created_at
         FROM work_units wu
         JOIN work_unit_contributors wuc ON wu.id = wuc.work_unit_id
-        WHERE wu.repo_id = ${repoId} AND wuc.contributor_id = ${contributorId}
+        WHERE wu.repo_id = ${repoId} AND wuc.contributor_id = ${requestedContributorId}
           AND COALESCE(wu.unit_status, 'active') = 'active'
         ORDER BY wu.created_at DESC
       `;

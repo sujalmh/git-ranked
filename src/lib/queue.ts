@@ -43,7 +43,17 @@ export async function getBoss(): Promise<PgBoss> {
     return boss;
   })();
 
-  return bossInitPromise;
+  const initPromise = bossInitPromise;
+  // A failed start must not poison the module for the rest of the process:
+  // without this reset, every later enqueue would await the same permanently
+  // rejected promise instead of retrying the connection.
+  initPromise.catch(() => {
+    if (bossInitPromise === initPromise) {
+      bossInitPromise = null;
+    }
+  });
+
+  return initPromise;
 }
 
 /**

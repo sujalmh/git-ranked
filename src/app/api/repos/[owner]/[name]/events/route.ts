@@ -8,7 +8,13 @@ export async function GET(
   const { owner, name } = await params;
   
   const { searchParams } = new URL(req.url);
-  const contributorId = searchParams.get('contributorId');
+  const contributorParam = searchParams.get('contributorId');
+  // Reject malformed ids up front: binding a non-numeric string to an integer
+  // column throws a DB error and used to surface as an opaque 500.
+  const contributorId = contributorParam !== null ? Number(contributorParam) : null;
+  if (contributorId !== null && (!Number.isInteger(contributorId) || contributorId <= 0)) {
+    return NextResponse.json({ error: 'Invalid contributorId' }, { status: 400 });
+  }
 
   try {
     // Public analytics endpoint: only serve public (non-installation) repos or

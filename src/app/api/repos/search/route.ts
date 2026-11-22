@@ -76,23 +76,32 @@ export async function GET(req: Request) {
     // Bounded query: only repos matching the query, never the whole table.
     let dbRepos: LocalDbRepo[] = [];
     try {
+      // Private (installation-tracked) repos must only be discoverable by the
+      // user who owns the installation — never by an anonymous caller or
+      // another account. Public rows and explicitly published repos are visible
+      // to everyone.
+      const viewerId = session?.user?.id ?? null;
       const like = `%${q}%`;
       const parts = q.split('/').map((s) => s.trim()).filter(Boolean);
       if (parts.length === 2) {
         dbRepos = (await sql`
-          SELECT owner, name, default_branch
-          FROM repositories
-          WHERE is_active = true
-            AND ((owner ILIKE ${parts[0]} AND name ILIKE ${parts[1]})
-              OR (owner ILIKE ${like} OR name ILIKE ${like}))
+          SELECT r.owner, r.name, r.default_branch
+          FROM repositories r
+          LEFT JOIN installations i ON r.installation_id = i.id
+          WHERE r.is_active = true
+            AND (r.installation_id IS NULL OR r.public_enabled = true OR i.linked_user_id = ${viewerId})
+            AND ((r.owner ILIKE ${parts[0]} AND r.name ILIKE ${parts[1]})
+              OR (r.owner ILIKE ${like} OR r.name ILIKE ${like}))
           LIMIT 8
         `) as LocalDbRepo[];
       } else {
         dbRepos = (await sql`
-          SELECT owner, name, default_branch
-          FROM repositories
-          WHERE is_active = true
-            AND (owner ILIKE ${like} OR name ILIKE ${like})
+          SELECT r.owner, r.name, r.default_branch
+          FROM repositories r
+          LEFT JOIN installations i ON r.installation_id = i.id
+          WHERE r.is_active = true
+            AND (r.installation_id IS NULL OR r.public_enabled = true OR i.linked_user_id = ${viewerId})
+            AND (r.owner ILIKE ${like} OR r.name ILIKE ${like})
           LIMIT 8
         `) as LocalDbRepo[];
       }

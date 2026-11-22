@@ -98,6 +98,8 @@ export default async function SignInPage() {
 function ExternalIcon({ className }: { className?: string }) {
   return (
     <svg
+      width={16}
+      height={16}
       className={className}
       fill="none"
       stroke="currentColor"

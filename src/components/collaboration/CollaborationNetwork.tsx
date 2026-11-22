@@ -97,7 +97,7 @@ export function CollaborationNetwork({
 
   return (
     <div className="flex flex-col gap-3">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" style={{ maxHeight: height }}>
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="w-full" style={{ maxHeight: height }}>
         <defs>
           <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
             <polygon points="0 0, 6 3, 0 6" fill="rgba(129,140,248,0.5)" />
