@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { sql } from '@/lib/db';
 import Link from 'next/link';
 import { Star, ArrowRight, Award, PlusCircle } from 'lucide-react';
-import { getPublicRepository } from '@/lib/github-api';
+import { getPublicRepository, type PublicGitHubRepo } from '@/lib/github-api';
 
 export const metadata: Metadata = {
   title: 'Public Open-Source Repositories Showcase | GitRanked',
@@ -40,16 +40,58 @@ type ShowcaseRepo = {
   score: number | null;
 };
 
-// Curated fallback so the showcase (and SEO) is never an empty thin page,
-// even when no analyzed public repos exist yet in the database.
-const CURATED_SHOWCASE_REPOS = [
-  { owner: 'facebook', name: 'react' },
-  { owner: 'vercel', name: 'next.js' },
-  { owner: 'tailwindlabs', name: 'tailwindcss' },
-  { owner: 'shadcn-ui', name: 'ui' },
-  { owner: 'pgboss', name: 'pg-boss' },
-  { owner: 'torvalds', name: 'linux' },
-] as const;
+type CuratedRepo = {
+  owner: string;
+  name: string;
+  description: string;
+  language: string;
+};
+
+// Curated popular repositories are always rendered first, followed by analyzed
+// public repositories. The inline description/language are the hardcoded
+// fallback metadata used when the GitHub API is unavailable, so this section is
+// never empty (and never a thin page for SEO).
+const CURATED_SHOWCASE_REPOS: readonly CuratedRepo[] = [
+  {
+    owner: 'facebook',
+    name: 'react',
+    description: 'The library for web and native user interfaces.',
+    language: 'TypeScript',
+  },
+  {
+    owner: 'vercel',
+    name: 'next.js',
+    description: 'The React framework for the web.',
+    language: 'JavaScript',
+  },
+  {
+    owner: 'tailwindlabs',
+    name: 'tailwindcss',
+    description: 'A utility-first CSS framework for rapid UI development.',
+    language: 'TypeScript',
+  },
+  {
+    owner: 'shadcn-ui',
+    name: 'ui',
+    description: 'Beautifully designed components that you can copy and paste into your apps.',
+    language: 'TypeScript',
+  },
+  {
+    owner: 'pgboss',
+    name: 'pg-boss',
+    description: 'Queueing jobs in Postgres from Node.js like a boss.',
+    language: 'JavaScript',
+  },
+  {
+    owner: 'torvalds',
+    name: 'linux',
+    description: 'Linux kernel source tree.',
+    language: 'C',
+  },
+];
+
+const UNKNOWN_STARS = '—';
+const UNKNOWN_LANGUAGE = 'Code';
 
 function extractHealthScore(payload: unknown): number | null {
   if (!payload) return null;
@@ -77,40 +119,55 @@ function formatStars(count: number | undefined): { label: string; raw: number } 
   };
 }
 
-async function fetchCuratedFallback(seen: Set<string>): Promise<ShowcaseRepo[]> {
-  const results: (ShowcaseRepo | null)[] = await Promise.all(
-    CURATED_SHOWCASE_REPOS.map(async (repo): Promise<ShowcaseRepo | null> => {
-      const key = `${repo.owner}/${repo.name}`.toLowerCase();
-      if (seen.has(key)) return null;
+function repoKey(owner: string, name: string) {
+  return `${owner}/${name}`.toLowerCase();
+}
+
+function buildCuratedShowcaseRepo(repo: CuratedRepo, githubInfo: PublicGitHubRepo | null): ShowcaseRepo {
+  // A failed GitHub lookup must still produce a renderable card: fall back to
+  // the hardcoded metadata, unknown stars and no score.
+  const stars = githubInfo ? formatStars(githubInfo.stargazers_count) : { label: UNKNOWN_STARS, raw: 0 };
+  return {
+    id: `curated-${repo.owner}-${repo.name}`,
+    owner: repo.owner,
+    name: repo.name,
+    avatarUrl: githubInfo?.owner?.avatar_url || `https://github.com/${repo.owner}.png`,
+    description: githubInfo?.description?.trim() || repo.description,
+    stars: stars.label,
+    starsRaw: stars.raw,
+    lang: githubInfo?.language || repo.language,
+    score: null,
+  };
+}
+
+async function fetchCuratedShowcaseRepos(): Promise<ShowcaseRepo[]> {
+  return Promise.all(
+    CURATED_SHOWCASE_REPOS.map(async (repo): Promise<ShowcaseRepo> => {
       try {
         const githubInfo = await getPublicRepository(repo.owner, repo.name);
-        if (!githubInfo) return null;
-        const stars = formatStars(githubInfo.stargazers_count);
-        const curated: ShowcaseRepo = {
-          id: `curated-${repo.owner}-${repo.name}`,
-          owner: repo.owner,
-          name: repo.name,
-          avatarUrl: githubInfo.owner?.avatar_url || `https://github.com/${repo.owner}.png`,
-          description: githubInfo.description || 'Public open-source repository analyzed on GitRanked.',
-          stars: stars.label,
-          starsRaw: stars.raw,
-          lang: githubInfo.language || 'Code',
-          score: null,
-        };
-        return curated;
+        return buildCuratedShowcaseRepo(repo, githubInfo);
       } catch {
-        return null;
+        // getPublicRepository already swallows errors, but keep the showcase
+        // resilient if that ever changes.
+        return buildCuratedShowcaseRepo(repo, null);
       }
     })
   );
-  return results.filter((r): r is ShowcaseRepo => r !== null);
 }
 
-export default async function ShowcasePage() {
-  const showcaseList: ShowcaseRepo[] = [];
-  const seenRepos = new Set<string>();
-  let isFallback = false;
+function mergeCuratedWithAnalyzed(curated: ShowcaseRepo, analyzed: ShowcaseRepo): ShowcaseRepo {
+  // Keep the popular card in its position, but surface the real health score.
+  // If the curated GitHub lookup failed, borrow the analyzed card's live metadata.
+  return {
+    ...curated,
+    score: analyzed.score,
+    stars: curated.starsRaw === 0 ? analyzed.stars : curated.stars,
+    starsRaw: curated.starsRaw === 0 ? analyzed.starsRaw : curated.starsRaw,
+    lang: curated.lang === UNKNOWN_LANGUAGE ? analyzed.lang : curated.lang,
+  };
+}
 
+async function fetchAnalyzedShowcaseRepos(): Promise<ShowcaseRepo[]> {
   try {
     // Only public repos: installation-tracked repos may be private and must
     // not be probed or listed here (matches the sitemap's public filter).
@@ -126,7 +183,7 @@ export default async function ShowcasePage() {
 
     // Fetch GitHub metadata concurrently for fast page load
     const showcaseResults = await Promise.all(
-      dbRepos.map(async (repo) => {
+      dbRepos.map(async (repo): Promise<ShowcaseRepo | null> => {
         // Fetch live GitHub metadata — returns null for private or deleted repos
         const githubInfo = await getPublicRepository(repo.owner, repo.name);
 
@@ -149,30 +206,55 @@ export default async function ShowcasePage() {
           starsRaw: stars.raw,
           lang: githubInfo.language || 'Code',
           score: healthScore,
-        } satisfies ShowcaseRepo;
+        };
       })
     );
 
-    for (const item of showcaseResults) {
-      if (item !== null) {
-        const repoKey = `${item.owner}/${item.name}`.toLowerCase();
-        if (!seenRepos.has(repoKey)) {
-          seenRepos.add(repoKey);
-          showcaseList.push(item);
-        }
-      }
-    }
+    return showcaseResults.filter((item): item is ShowcaseRepo => item !== null);
   } catch (err) {
     console.error('Error fetching database repos for showcase:', err);
+    return [];
+  }
+}
+
+// Single grid: curated popular repos first, then analyzed public repos. A repo
+// that appears in both lists is rendered once, in the popular position.
+function buildShowcaseGrid(analyzedRepos: ShowcaseRepo[], curatedRepos: ShowcaseRepo[]): ShowcaseRepo[] {
+  const analyzedByKey = new Map<string, ShowcaseRepo>();
+  for (const repo of analyzedRepos) {
+    const key = repoKey(repo.owner, repo.name);
+    if (!analyzedByKey.has(key)) analyzedByKey.set(key, repo);
   }
 
-  // Never serve an empty showcase: fill with curated public repos so visitors
-  // and crawlers always see real, analyzable content.
-  if (showcaseList.length === 0) {
-    const fallback = await fetchCuratedFallback(seenRepos);
-    showcaseList.push(...fallback);
-    isFallback = showcaseList.length > 0;
+  const merged: ShowcaseRepo[] = [];
+  const seen = new Set<string>();
+
+  for (const curatedRepo of curatedRepos) {
+    const key = repoKey(curatedRepo.owner, curatedRepo.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const analyzedMatch = analyzedByKey.get(key);
+    merged.push(analyzedMatch ? mergeCuratedWithAnalyzed(curatedRepo, analyzedMatch) : curatedRepo);
   }
+
+  for (const analyzedRepo of analyzedRepos) {
+    const key = repoKey(analyzedRepo.owner, analyzedRepo.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(analyzedRepo);
+  }
+
+  return merged;
+}
+
+export default async function ShowcasePage() {
+  // Fetch both sources in parallel; each helper degrades to a safe value on failure.
+  const [curatedRepos, analyzedRepos] = await Promise.all([
+    fetchCuratedShowcaseRepos(),
+    fetchAnalyzedShowcaseRepos(),
+  ]);
+
+  const showcaseList = buildShowcaseGrid(analyzedRepos, curatedRepos);
 
   const itemListJsonLd = {
     '@context': 'https://schema.org',
@@ -207,10 +289,12 @@ export default async function ShowcasePage() {
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight flex items-center gap-2 text-white">
-              <Award className="w-6 h-6 text-accent" /> {isFallback ? 'Popular Repositories' : 'Analyzed Repositories'} ({showcaseList.length})
+              <Award className="w-6 h-6 text-accent" /> Popular &amp; Analyzed Repositories ({showcaseList.length})
             </h2>
           </div>
 
+          {/* Safety net only: curated popular repos always render, so this is
+              unreachable unless even the hardcoded curated metadata fails. */}
           {showcaseList.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
               {showcaseList.map((repo, idx) => (
@@ -278,7 +362,7 @@ export default async function ShowcasePage() {
           ) : (
             <div className="sleek-panel p-12 text-center max-w-xl mx-auto my-8 border-2 border-white/20">
               <PlusCircle className="w-12 h-12 text-accent mx-auto mb-4" />
-              <h3 className="text-2xl font-black uppercase tracking-tight text-white mb-2">No Analyzed Repositories Found</h3>
+              <h3 className="text-2xl font-black uppercase tracking-tight text-white mb-2">No Repositories Found</h3>
               <p className="text-zinc-400 text-sm mb-6">
                 Be the first to analyze a public open-source GitHub repository on GitRanked.
               </p>
