@@ -50,5 +50,8 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "vite": "^6.3.5"
   }
 }
