@@ -258,6 +258,8 @@ async function syncInstallationRepositories(accessToken: string, installationId:
             name = ${name},
             default_branch = ${repo.default_branch ?? 'main'},
             is_active = true
+        WHERE repositories.installation_id IS NOT NULL
+          AND repositories.user_removed_at IS NULL
       `;
     }
 

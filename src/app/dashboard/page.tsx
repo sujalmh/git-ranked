@@ -17,6 +17,7 @@ type DashboardRepo = {
   name: string;
   default_branch: string;
   added_at: string | Date;
+  installation_id: number | null;
   installation_status: string;
   event_count: number;
   public_enabled: boolean;
@@ -41,6 +42,7 @@ export default async function Dashboard() {
 
     repos = (await sql`
       SELECT r.id, r.owner, r.name, r.default_branch, r.added_at, r.public_enabled,
+             r.installation_id,
              i.status as installation_status,
              (SELECT COUNT(*) FROM github_events WHERE repo_id = r.id) as event_count
       FROM repositories r
@@ -177,11 +179,16 @@ export default async function Dashboard() {
                       </div>
                     ) : null}
                     <div className="flex items-center gap-2 shrink-0">
-                      <RepoPublicToggle
-                        owner={repo.owner}
-                        name={repo.name}
-                        enabled={Boolean(repo.public_enabled)}
-                      />
+                      {/* Public repos (installation_id IS NULL) are always listed on
+                          the public showcase, so the Private/Public toggle only
+                          makes sense for installation-tracked repositories. */}
+                      {repo.installation_id !== null && (
+                        <RepoPublicToggle
+                          owner={repo.owner}
+                          name={repo.name}
+                          enabled={Boolean(repo.public_enabled)}
+                        />
+                      )}
                       <RemoveRepoButton repoId={repo.id} repoName={`${repo.owner}/${repo.name}`} />
                     </div>
                   </div>

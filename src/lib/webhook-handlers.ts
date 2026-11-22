@@ -159,6 +159,10 @@ export async function handleWebhookEvent(eventName: string, payload: GitHubWebho
   }
 
   // 3. Installation Repositories added
+  // This is an explicit user action in GitHub App settings (the user selected
+  // the repo), so it is allowed to restore a previously user-removed row:
+  // clear user_removed_at and re-activate. Only installation-tracked rows are
+  // touched — user-added public rows (installation_id IS NULL) stay theirs.
   if (eventName === 'installation_repositories' && payload.action === 'added' && payload.installation) {
     const internalInstallId = await upsertInstallationFromPayload(payload.installation);
 
@@ -171,17 +175,29 @@ export async function handleWebhookEvent(eventName: string, payload: GitHubWebho
         SET installation_id = ${internalInstallId},
             owner = ${owner},
             name = ${name},
-            is_active = true
+            is_active = true,
+            user_removed_at = NULL
+        WHERE repositories.installation_id IS NOT NULL
       `;
     }
     return;
   }
 
   // 4. Installation Repositories removed
+  // Scope the deactivation to THIS installation's rows only: a public row for
+  // the same GitHub repo may have been added by an unrelated user and must keep
+  // tracking. User-removed rows keep their marker untouched.
   if (eventName === 'installation_repositories' && payload.action === 'removed') {
+    if (!payload.installation) return;
+    const internalInstallId = await upsertInstallationFromPayload(payload.installation);
+
     for (const repo of payload.repositories_removed ?? []) {
       await sql`
-        UPDATE repositories SET is_active = false WHERE github_repo_id = ${repo.id}
+        UPDATE repositories
+        SET is_active = false
+        WHERE github_repo_id = ${repo.id}
+          AND installation_id = ${internalInstallId}
+          AND user_removed_at IS NULL
       `;
     }
     return;
@@ -201,16 +217,32 @@ export async function handleWebhookEvent(eventName: string, payload: GitHubWebho
       if (dbInst.length > 0) internalInstallId = dbInst[0].id;
     }
     const [owner, name] = payload.repository.full_name.split('/');
+    // Never force is_active = true here: a user-removed row (user_removed_at set)
+    // must stay hidden, and a user-added public row (installation_id IS NULL)
+    // must not be re-pointed at an installation.
     const newRepo = await sql`
       INSERT INTO repositories (installation_id, github_repo_id, owner, name)
       VALUES (${internalInstallId}, ${repoId}, ${owner}, ${name})
-      ON CONFLICT (github_repo_id) DO UPDATE SET is_active = true
+      ON CONFLICT (github_repo_id) DO UPDATE
+      SET owner = ${owner},
+          name = ${name}
+      WHERE repositories.installation_id IS NOT NULL
+        AND repositories.user_removed_at IS NULL
       RETURNING id
     `;
-    internalRepoId = newRepo[0].id;
+    if (newRepo.length > 0) {
+      internalRepoId = newRepo[0].id;
+    } else {
+      // Conflicting row is user-added or user-removed: attach the event to it
+      // without changing its ownership or visibility.
+      const concurrent = await sql`SELECT id FROM repositories WHERE github_repo_id = ${repoId}`;
+      internalRepoId = concurrent[0]?.id;
+    }
   } else {
     internalRepoId = dbRepo[0].id;
   }
+
+  if (!internalRepoId) return;
 
   // Helper to upsert contributor
   async function upsertContributor(sender: GitHubSenderPayload | null | undefined): Promise<number | null> {

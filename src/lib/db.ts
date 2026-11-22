@@ -259,6 +259,11 @@ export async function initSchema() {
   // any authenticated user classify/analyse/remove repos others had added.
   await sql`ALTER TABLE repositories ADD COLUMN IF NOT EXISTS added_by_user_id INTEGER REFERENCES app_users(id)`.catch(() => {});
 
+  // Distinguishes a user-initiated dashboard removal from an installation-driven
+  // deactivation. Webhook/callback syncs must never resurrect a row whose owner
+  // explicitly removed it (user_removed_at IS NOT NULL).
+  await sql`ALTER TABLE repositories ADD COLUMN IF NOT EXISTS user_removed_at TIMESTAMPTZ`.catch(() => {});
+
   // --- Scoring System v3 migrations ---
   await sql`ALTER TABLE repositories ADD COLUMN IF NOT EXISTS scoring_profile VARCHAR(24)`.catch(() => {});
   await sql`ALTER TABLE github_events ADD COLUMN IF NOT EXISTS before_sha VARCHAR(40)`.catch(() => {});

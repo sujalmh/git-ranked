@@ -15,6 +15,7 @@ export async function GET() {
       LEFT JOIN installations i ON r.installation_id = i.id
       WHERE (i.linked_user_id = ${session.user.id} OR r.added_by_user_id = ${session.user.id})
         AND r.is_active = true
+        AND (i.status IS NULL OR i.status != 'deleted')
       ORDER BY r.added_at DESC
     `;
     return NextResponse.json({ repos });

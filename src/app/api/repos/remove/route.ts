@@ -27,10 +27,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Repository not found' }, { status: 404 });
     }
 
-    // Soft removal: toggle is_active = false to hide from dashboard while preserving historical database data
+    // Soft removal: hide from dashboard while preserving historical data.
+    // user_removed_at marks this as an explicit user action so webhook/callback
+    // syncs never resurrect the row behind the user's back.
     await sql`
       UPDATE repositories
-      SET is_active = false
+      SET is_active = false,
+          user_removed_at = NOW()
       WHERE id = ${parsedRepoId}
     `;
 
