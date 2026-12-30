@@ -156,11 +156,12 @@ export function AppSnapshots() {
           </div>
         </div>
 
-        {/* Dynamic Viewport with FIXED HEIGHT (460px) to completely eliminate height shift */}
-        <div className="p-4 md:p-6 h-[460px] overflow-y-auto bg-black text-left">
+        {/* Dynamic Viewport with FIXED HEIGHT (460px) to completely eliminate height shift.
+            Re-keyed per step so a previous step's scroll offset never leaks into the next. */}
+        <div key={activeStep} className="p-4 md:p-6 h-[460px] overflow-y-auto bg-black text-left">
           {/* STEP 1: Leaderboard Podium & Contributor Rankings */}
           {activeStep === 1 && (
-            <div className="w-full space-y-4">
+            <div className="gr-step-in w-full space-y-4">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <div className="flex items-center gap-2">
@@ -264,7 +265,7 @@ export function AppSnapshots() {
 
           {/* STEP 2: Team Health Radar & Activity Feed */}
           {activeStep === 2 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="gr-step-in grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {/* Left Column: Team Health Breakdown Card */}
                 <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-950 space-y-3">
                   <div className="flex items-center justify-between">
@@ -349,7 +350,7 @@ export function AppSnapshots() {
 
           {/* STEP 3: Contributor Profiles */}
           {activeStep === 3 && (
-            <div className="space-y-3">
+            <div className="gr-step-in space-y-3">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <div className="flex items-center gap-2">
                     <UsersRound className="w-4 h-4 text-accent" />
@@ -429,7 +430,7 @@ export function AppSnapshots() {
 
           {/* STEP 4: Work Areas Treemap & AI Risk Insights */}
           {activeStep === 4 && (
-            <div className="space-y-4">
+            <div className="gr-step-in space-y-4">
                 {/* Work Areas Treemap Visualizer */}
                 <div className="p-3.5 sm:p-4 rounded-xl border border-zinc-800 bg-zinc-950 space-y-2.5">
                   <div className="flex items-center justify-between">

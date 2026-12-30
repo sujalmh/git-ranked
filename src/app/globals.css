@@ -91,6 +91,15 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+@keyframes gr-step-in {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
+  }
+}
+
 .gr-loading-mark {
   animation: gr-loading-pulse 2.4s ease-in-out infinite;
 }
@@ -99,9 +108,11 @@ h1, h2, h3, h4, h5, h6 {
   animation: gr-loading-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* Content stays fully visible; it only settles into place. */
+/* Content stays fully visible; it only settles into place. `backwards` covers
+ * the stagger delay without locking `transform` after the animation ends,
+ * which keeps hover translate/rotate utilities working normally. */
 .gr-rise {
-  animation: gr-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: gr-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 .gr-rise-1 {
@@ -112,12 +123,17 @@ h1, h2, h3, h4, h5, h6 {
   animation-delay: 0.12s;
 }
 
+.gr-step-in {
+  animation: gr-step-in 0.25s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gr-loading-mark,
   .gr-loading-bar,
   .gr-rise,
   .gr-rise-1,
-  .gr-rise-2 {
+  .gr-rise-2,
+  .gr-step-in {
     animation: none;
   }
 }
